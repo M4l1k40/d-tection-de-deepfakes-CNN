@@ -12,9 +12,6 @@ venv.bak/
 venv/
 
 # PyTorch checkpoints and logs
-checkpoints/
-logs/
-*.pt
 
 # Dataset and large files
 archive/
