@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+env/
+venv/
+.venv/
+venv.bak/
+.Python
+
+# Virtual environment
+venv/
+
+# PyTorch checkpoints and logs
+checkpoints/
+logs/
+*.pt
+
+# Dataset and large files
+archive/
+deepfake_cleaned/
+*.csv
+*.sqlite
+
+# IDEs
+.vscode/
+.idea/
+
+# Mac
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS files
+Thumbs.db

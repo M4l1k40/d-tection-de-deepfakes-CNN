@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Détecteur Deepfake">
+  <defs>
+    <linearGradient id="g1" x1="0" x2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="20" ry="20" fill="url(#g1)"/>
+  <!-- camera icon -->
+  <g transform="translate(24,26) scale(0.8)" fill="#fff">
+    <rect x="8" y="8" width="72" height="56" rx="8" ry="8" opacity="0.12"/>
+    <path d="M12 16h12l6-6h24l6 6h12v40a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8V16z" fill="#fff" opacity="0.12"/>
+    <circle cx="44" cy="40" r="16" fill="#fff"/>
+    <circle cx="44" cy="40" r="10" fill="#4f46e5"/>
+  </g>
+  <text x="50%" y="108" font-family="Inter, Arial, Helvetica, sans-serif" font-size="20" fill="white" font-weight="700" text-anchor="middle">DF</text>
+</svg>

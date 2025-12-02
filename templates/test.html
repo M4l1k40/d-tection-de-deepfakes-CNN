@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tester le modèle</title>
+    <style>
+      body{font-family:Arial,Helvetica,sans-serif;padding:24px;background:#fafafa}
+      .container{max-width:900px;margin:24px auto;background:white;padding:16px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.08)}
+      input[type=file]{display:block;margin:12px 0}
+      button{padding:10px 14px;background:#28a745;color:white;border-radius:6px;border:none;cursor:pointer;margin-right:8px}
+      button:hover{background:#218838}
+      .result{margin-top:12px;padding:12px;background:#f1f1f1;border-radius:6px}
+      .explanation{margin-top:16px;padding:12px;background:#e8f5e9;border-left:4px solid #4caf50;border-radius:4px}
+      .heatmap-container{display:flex;gap:16px;margin-top:12px;align-items:flex-start}
+      .heatmap-container img{max-width:300px;border-radius:4px}
+      .confidence{font-size:18px;font-weight:bold;color:#333}
+      .confidence.fake{color:#d32f2f}
+      .confidence.real{color:#388e3c}
+      .tabs{display:flex;gap:8px;margin-bottom:12px}
+      .tab-btn{padding:8px 12px;background:#e0e0e0;border:none;border-radius:4px;cursor:pointer}
+      .tab-btn.active{background:#2196f3;color:white}
+      .tab-content{display:none}
+      .tab-content.active{display:block}
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Tester le modèle - Détection de Deepfakes</h2>
+      <p>Utilisateur: <b>{{ user }}</b> — Modèle chargé: <b>{{ 'oui' if model_loaded else 'non' }}</b></p>
+      
+      <form id="frm">
+        <label>Image:</label>
+        <input type="file" name="file" id="file" accept="image/*" required />
+        
+        <div>
+          <button type="button" id="predictBtn">Prédire</button>
+          <button type="button" id="explainBtn">Expliquer (avec heatmap)</button>
+        </div>
+      </form>
+
+      <div id="result"></div>
+      
+      <p style="margin-top:12px"><a href="/logout">Se déconnecter</a></p>
+    </div>
+
+    <script>
+      const form = document.getElementById('frm');
+      const resultDiv = document.getElementById('result');
+      const fileInput = document.getElementById('file');
+      
+      function getFile() {
+        if (!fileInput.files.length) {
+          alert('Choisir une image');
+          return null;
+        }
+        return fileInput.files[0];
+      }
+
+      // Prédiction simple
+      document.getElementById('predictBtn').addEventListener('click', async () => {
+        const file = getFile();
+        if (!file) return;
+        
+        resultDiv.innerHTML = '<div class="result">⏳ Chargement...</div>';
+        const fd = new FormData();
+        fd.append('file', file);
+        
+        try {
+          const resp = await fetch('/predict', { method: 'POST', body: fd });
+          const data = await resp.json();
+          
+          if (!resp.ok) {
+            resultDiv.innerHTML = `<div class="result">❌ Erreur: ${data.error}</div>`;
+            return;
+          }
+          
+          const pred = data.prediction;
+          const realProb = (data.probabilities.Real * 100).toFixed(1);
+          const fakeProb = (data.probabilities.Fake * 100).toFixed(1);
+          
+          const predClass = pred === 'Real' ? 'real' : 'fake';
+          const icon = pred === 'Real' ? '✅' : '⚠️';
+          
+          resultDiv.innerHTML = `
+            <div class="result">
+              <div class="confidence ${predClass}">
+                ${icon} Prédiction: <b>${pred}</b>
+              </div>
+              <p style="margin-top:8px">
+                Probabilité Real: <b>${realProb}%</b><br/>
+                Probabilité Fake: <b>${fakeProb}%</b>
+              </p>
+            </div>
+          `;
+        } catch (e) {
+          resultDiv.innerHTML = `<div class="result">❌ Erreur réseau: ${e.message}</div>`;
+        }
+      });
+
+      // Explication avec heatmap
+      document.getElementById('explainBtn').addEventListener('click', async () => {
+        const file = getFile();
+        if (!file) return;
+        
+        resultDiv.innerHTML = '<div class="result">⏳ Génération de l\'explication (peut prendre quelques secondes)...</div>';
+        const fd = new FormData();
+        fd.append('file', file);
+        
+        try {
+          const resp = await fetch('/explain', { method: 'POST', body: fd });
+          const data = await resp.json();
+          
+          if (!resp.ok) {
+            resultDiv.innerHTML = `<div class="result">❌ Erreur: ${data.error}</div>`;
+            return;
+          }
+          
+          const pred = data.prediction;
+          const conf = (data.confidence * 100).toFixed(1);
+          const predClass = pred === 'Real' ? 'real' : 'fake';
+          const icon = pred === 'Real' ? '✅' : '⚠️';
+          
+          resultDiv.innerHTML = `
+            <div class="result">
+              <div class="confidence ${predClass}">
+                ${icon} Prédiction: <b>${pred}</b> (confiance: ${conf}%)
+              </div>
+              
+              <div class="explanation">
+                <h3>🔍 Explication (Grad-CAM)</h3>
+                <p>${data.explanation}</p>
+              </div>
+              
+              <div class="heatmap-container">
+                <div>
+                  <p><b>Zones d'intérêt (heatmap):</b></p>
+                  <img src="data:image/png;base64,${data.heatmap_base64}" alt="Heatmap" />
+                  <p style="font-size:12px;color:#666">
+                    Les zones rouges montrent ce qui a influencé la décision.
+                  </p>
+                </div>
+              </div>
+            </div>
+          `;
+        } catch (e) {
+          resultDiv.innerHTML = `<div class="result">❌ Erreur réseau: ${e.message}</div>`;
+        }
+      });
+    </script>
+  </body>
+</html>
+
